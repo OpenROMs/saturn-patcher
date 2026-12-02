@@ -105,9 +105,16 @@ jobs:
       - name: Package (macOS)
         if: runner.os == 'macOS'
         run: |
+          # Homebrew dylibs are not present on a clean Mac, so bundle them and
+          # rewrite the load commands to @executable_path/libs.
+          brew install dylibbundler
           mkdir -p dist
           cp build/saturn-patcher build/saturn-patcher-gui dist/
           cp README.md LICENSE dist/
+          dylibbundler -od -b -x dist/saturn-patcher -d dist/libs -p @executable_path/libs/
+          dylibbundler -od -b -x dist/saturn-patcher-gui -d dist/libs -p @executable_path/libs/
+          codesign --force --sign - dist/libs/*.dylib
+          codesign --force --sign - dist/saturn-patcher dist/saturn-patcher-gui
           tar czf saturn-patcher-${{ matrix.name }}.tar.gz -C dist .
 
       - uses: actions/upload-artifact@v4
