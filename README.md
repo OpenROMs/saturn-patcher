@@ -55,6 +55,17 @@ Produces `build/saturn-patcher` and `build/saturn-patcher-gui`.
 Dear ImGui is fetched at configure time by CMake (v1.93.1), so the first
 configure needs network access.
 
+On macOS, install the dependencies with Homebrew:
+
+```
+brew install cmake ninja pkg-config libzip openssl sdl2
+cmake -B build -DCMAKE_BUILD_TYPE=Release -G Ninja \
+  -DCMAKE_PREFIX_PATH=$(brew --prefix) \
+  -DOPENSSL_ROOT_DIR=$(brew --prefix openssl) \
+  -DSDL2_DIR=$(brew --prefix sdl2)/lib/cmake/SDL2
+cmake --build build
+```
+
 On Windows, install the dependencies with vcpkg (`vcpkg.json` lists `libzip`,
 `openssl`, `sdl2` and `bzip2`):
 

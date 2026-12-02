@@ -11,6 +11,15 @@
 #include <gtk/gtk.h>
 #endif
 
+#if defined(__APPLE__)
+namespace saturn {
+std::optional<std::filesystem::path> open_file_dialog_macos(
+    const std::string& title, const std::string& filter_name,
+    const std::vector<std::string>& extensions);
+bool system_prefers_dark_macos();
+}  // namespace saturn
+#endif
+
 namespace saturn {
 namespace {
 
@@ -107,6 +116,8 @@ std::optional<std::filesystem::path> open_file_dialog(
         gtk_main_iteration();
     }
     return result;
+#elif defined(__APPLE__)
+    return open_file_dialog_macos(title, filter_name, extensions);
 #else
     std::string command =
         "zenity --file-selection --title=\"" + title + "\"";
@@ -145,6 +156,8 @@ bool system_prefers_dark() {
         }
     }
     return true;
+#elif defined(__APPLE__)
+    return system_prefers_dark_macos();
 #else
     const std::string scheme = run_command(
         "gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null");

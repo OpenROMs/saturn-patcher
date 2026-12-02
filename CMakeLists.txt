@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(saturn-patcher
-    VERSION 0.1.0
+    VERSION 0.1.1
     DESCRIPTION "Cross-platform applier for Sega Saturn Patcher (.ssp) patches"
     LANGUAGES C CXX)
 
@@ -9,6 +9,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_C_STANDARD 99)
+set(CMAKE_OBJCXX_STANDARD 17)
+set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -77,6 +79,15 @@ target_compile_options(saturn-patcher-gui PRIVATE
 
 if(TARGET SDL2::SDL2main)
     target_link_libraries(saturn-patcher-gui PRIVATE SDL2::SDL2main)
+endif()
+
+if(APPLE)
+    enable_language(OBJCXX)
+    find_library(COCOA_FRAMEWORK Cocoa REQUIRED)
+    target_sources(saturn-patcher-gui PRIVATE src/platform_macos.mm)
+    set_source_files_properties(src/platform_macos.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    target_link_libraries(saturn-patcher-gui PRIVATE ${COCOA_FRAMEWORK})
 endif()
 
 if(WIN32)
