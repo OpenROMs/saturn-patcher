@@ -65,8 +65,12 @@ std::vector<std::uint8_t> bunzip2(const std::uint8_t* data, std::size_t len,
         if (rc != BZ_OK && rc != BZ_STREAM_END) {
             throw Error("corrupt bzip2 data");
         }
-        out.insert(out.end(), buf.begin(),
-                   buf.begin() + (buf.size() - strm.avail_out));
+        const auto produced = buf.size() - strm.avail_out;
+        if (rc == BZ_OK && produced == 0 && strm.avail_in == 0) {
+            // Truncated stream: bzip2 would otherwise report no progress forever.
+            throw Error("decompression not finished but EOF reached");
+        }
+        out.insert(out.end(), buf.begin(), buf.begin() + produced);
     } while (rc != BZ_STREAM_END);
     return out;
 }
