@@ -64,6 +64,7 @@ jobs:
           -DVCPKG_TARGET_TRIPLET=x64-windows-static
 
       - name: Build
+        if: runner.os != 'macOS'
         run: cmake --build build --config Release
 
       - name: Package (Linux)
