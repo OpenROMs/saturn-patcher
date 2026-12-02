@@ -5,8 +5,8 @@
 #include <string>
 
 #if defined(_WIN32)
-#include <commdlg.h>
 #include <windows.h>
+#include <commdlg.h>
 #elif defined(SATURN_HAVE_GTK3)
 #include <gtk/gtk.h>
 #endif
