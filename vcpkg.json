@@ -1,0 +1,10 @@
+{
+  "name": "saturn-patcher",
+  "version-string": "0.1.0",
+  "dependencies": [
+    "bzip2",
+    "libzip",
+    "openssl",
+    "sdl2"
+  ]
+}
