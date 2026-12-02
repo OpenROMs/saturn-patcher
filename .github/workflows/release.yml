@@ -23,6 +23,16 @@ jobs:
           - name: windows-x86_64
             os: windows-latest
             archive: zip
+          - name: macos-arm64
+            os: macos-latest
+            arch: arm64
+            archive: tar.gz
+          # macos-13 was retired 2025-12-04; macos-15-intel is the remaining
+          # GitHub-hosted x86_64 macOS image.
+          - name: macos-x86_64
+            os: macos-15-intel
+            arch: x86_64
+            archive: tar.gz
 
     steps:
       - uses: actions/checkout@v4
@@ -71,6 +81,33 @@ jobs:
           Copy-Item build/Release/saturn-patcher.exe, build/Release/saturn-patcher-gui.exe dist/
           Copy-Item README.md, LICENSE dist/
           Compress-Archive -Path dist/* -DestinationPath saturn-patcher-${{ matrix.name }}.zip
+
+      - name: Install macOS deps
+        if: runner.os == 'macOS'
+        run: |
+          brew install cmake ninja pkg-config libzip openssl sdl2
+
+      - name: Configure (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          cmake -B build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -G Ninja \
+            -DCMAKE_PREFIX_PATH=$(brew --prefix) \
+            -DOPENSSL_ROOT_DIR=$(brew --prefix openssl) \
+            -DSDL2_DIR=$(brew --prefix sdl2)/lib/cmake/SDL2
+
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: cmake --build build --config Release
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p dist
+          cp build/saturn-patcher build/saturn-patcher-gui dist/
+          cp README.md LICENSE dist/
+          tar czf saturn-patcher-${{ matrix.name }}.tar.gz -C dist .
 
       - uses: actions/upload-artifact@v4
         with:
