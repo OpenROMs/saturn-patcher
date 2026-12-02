@@ -1,6 +1,7 @@
 {
   "name": "saturn-patcher",
   "version-string": "0.1.0",
+  "builtin-baseline": "fc552522c802fb725096eae0db11a108133b08e7",
   "dependencies": [
     "bzip2",
     "libzip",
