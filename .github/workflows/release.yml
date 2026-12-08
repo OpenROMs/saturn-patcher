@@ -20,6 +20,9 @@ jobs:
           - name: linux-x86_64
             os: ubuntu-latest
             archive: tar.gz
+          - name: linux-arm64
+            os: ubuntu-24.04-arm
+            archive: tar.gz
           - name: windows-x86_64
             os: windows-latest
             archive: zip
@@ -38,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Linux build deps
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config \
@@ -53,7 +56,7 @@ jobs:
           "VCPKG_ROOT=${{ github.workspace }}\vcpkg" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Configure (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release -G Ninja
 
       - name: Configure (Windows)
@@ -68,7 +71,7 @@ jobs:
         run: cmake --build build --config Release
 
       - name: Package (Linux)
-        if: matrix.os == 'ubuntu-latest'
+        if: runner.os == 'Linux'
         run: |
           mkdir -p dist
           cp build/saturn-patcher build/saturn-patcher-gui README.md LICENSE dist/
