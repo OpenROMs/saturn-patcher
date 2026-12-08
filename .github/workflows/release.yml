@@ -46,11 +46,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config \
             libzip-dev libssl-dev libbz2-dev libsdl2-dev libgtk-3-dev libgl-dev
-          # Newer libzip packages ship a libzip-targets.cmake that declares a
-          # libzip::zipcmp imported target pointing at /usr/bin/zipcmp, which no
-          # Ubuntu package provides; find_package(libzip) aborts when it is
-          # missing. The project never uses that target, so satisfy the check.
-          [ -e /usr/bin/zipcmp ] || sudo ln -s "$(command -v true)" /usr/bin/zipcmp
+          # Newer libzip packages ship a libzip-targets.cmake that declares
+          # libzip::zipcmp/zipmerge/ziptool imported targets pointing at
+          # /usr/bin/<tool>, which no Ubuntu package provides; find_package
+          # (libzip) aborts when any is missing. The project never uses them.
+          for tool in zipcmp zipmerge ziptool; do
+            [ -e "/usr/bin/$tool" ] || sudo ln -s "$(command -v true)" "/usr/bin/$tool"
+          done
 
       - name: Set up vcpkg (Windows)
         if: matrix.os == 'windows-latest'
