@@ -1,17 +1,20 @@
 # saturn-patcher
 
-Cross-platform applier for [Sega Saturn Patcher](https://segaxtreme.net/resources/sega-saturn-patcher.73/) `.ssp` patch files. Works natively on Linux and Windows, no Wine required.
+Cross-platform applier **and builder** for [Sega Saturn Patcher](https://segaxtreme.net/resources/sega-saturn-patcher.73/) `.ssp` patch files. Works natively on Linux, macOS and Windows, no Wine required.
 
-C++17 port of [`ralfguth/saturn-patcher-egui`](https://github.com/ralfguth/saturn-patcher-egui) v0.1.0.
+C++17 port of [`ralfguth/saturn-patcher-egui`](https://github.com/ralfguth/saturn-patcher-egui) v0.1.0, plus a native `.ssp` builder ported from OpenROM's Dart `SspBuilder`.
 
 The official Sega Saturn Patcher is a Windows-only WPF/.NET 5 app that does not run under Wine. This is a clean-room re-implementation of the `.ssp` apply path: ZIP extraction, ISO9660 walk over raw 2352-byte sectors, `bsdiff` patching, and Mode-1 EDC + ECC P/Q regeneration.
 
 ## Features
 
-- Native Linux + Windows binaries (no .NET, no Wine)
+- Native Linux, macOS and Windows binaries (no .NET, no Wine)
 - GUI (Dear ImGui + SDL2) with drag-and-drop and light / dark / system theme
 - CLI for scripting
 - Works on standard `.bin` / `.cue` rips (raw 2352-byte sector BIN)
+- Builds `.ssp` patches from an original and a modified BIN, byte-compatible with
+  the archives Sega Saturn Patcher produces (`changes.md5`, `version.txt` and one
+  `bsdiff` patch per changed file)
 
 ## Limitations
 
@@ -32,9 +35,17 @@ Drag a `.ssp` and the Track 1 `.bin` onto the window (or use the buttons), then 
 
 ```
 saturn-patcher <patch.ssp> <track1.bin>
+saturn-patcher apply <patch.ssp> <track1.bin>
+saturn-patcher build <original.bin> <modified.bin> <out.ssp> [--version <v>]
 ```
 
-Patches the BIN in place. Make a copy of your dump first — the tool does not back up.
+`apply` patches the BIN in place. Make a copy of your dump first — the tool does
+not back up. The two-argument form is the original CLI shape and still works.
+
+`build` compares the ISO9660 root directories of both images and writes a `.ssp`
+containing a bsdiff patch for every file whose contents changed. Files that are
+unchanged are skipped, and files that changed size are rejected: `.ssp` only
+supports same-size replacements.
 
 ## Building from source
 
@@ -74,15 +85,33 @@ cmake -B build -DCMAKE_TOOLCHAIN_FILE=%VCPKG_ROOT%/scripts/buildsystems/vcpkg.cm
 cmake --build build --config Release
 ```
 
+## Tests
+
+```
+ctest --test-dir build --output-on-failure
+```
+
+The suite builds synthetic Track 1 images (Mode 1 sectors with real EDC/ECC and
+a minimal ISO9660 root directory), builds a `.ssp`, applies it, and requires the
+result to be byte-identical to the modified image. It also applies a BSDIFF40
+patch produced by the reference `bsdiff` implementation, so format compatibility
+is covered in both directions.
+
 ## Implementation notes
 
 - `.ssp` payloads are BSDIFF40 patches (bsdiff 4.x). Their control, delta and
   extra blocks are bzip2-compressed, so libbz2 is required to apply real
   patches.
-- The bsdiff core is vendored from
+- The bsdiff patch *core* is vendored from
   [`mendsley/bsdiff`](https://github.com/mendsley/bsdiff) (BSD-2-Clause, derived
   from Colin Percival's bsdiff 4.3) in `vendor/bsdiff`. The BSDIFF40 header and
   the three bzip2 blocks are handled in `src/bsdiff40.cpp`.
+- The encoder (`src/bsdiff_encode.cpp`) is a C++17 port of Colin Percival's
+  bsdiff 4.3: qsufsort, the recursive suffix search and the greedy control loop.
+  It emits classic BSDIFF40 patches, not the `ENDSLEY/BSDIFF43` variant the
+  vendored encoder produces, because `.ssp` archives use BSDIFF40.
+- `src/iso9660.cpp` holds the ISO9660 root-directory reader shared by the apply
+  and build paths; `src/ssp_builder.cpp` writes the archive with libzip.
 - MD5 comes from OpenSSL EVP, ZIP from libzip, and the EDC/ECC primitives are
   ported from [`ecmlib`](https://github.com/Danixu/rust-error-code-modeler)
   (MIT), originally from Neill Corlett's ECM.

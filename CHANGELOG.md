@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.0] - 2026-12-09
+- Added `saturn-patcher build <original.bin> <modified.bin> <out.ssp>`, a native
+  C++17 port of OpenROM's Dart `SspBuilder`: ISO9660 root-directory walk, per-file
+  bsdiff, `changes.md5` with the MD5 of the original file, and `version.txt`
+- Added `saturn-patcher apply` and kept the original two-argument CLI form
+- New BSDIFF40 encoder (`src/bsdiff_encode.cpp`), a C++17 port of Colin
+  Percival's bsdiff 4.3, replacing the unused ENDSLEY/BSDIFF43 encoder
+- Extracted the ISO9660 reader into `src/iso9660.cpp`, shared by apply and build
+- Added a CTest suite (`ssp_builder_test`) covering archive structure, build
+  round-trip, reference-patch compatibility, size mismatch rejection and
+  missing-file handling
+- Release workflow now builds linux-arm64 as well, pins Linux to ubuntu-24.04
+  and runs the test suite on every platform
+
 
 ## [0.1.1] - 2026-12-02
 - Added macOS arm64 and x86_64 builds; release artifacts bundle their dylibs

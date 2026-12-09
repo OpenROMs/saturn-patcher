@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(saturn-patcher
-    VERSION 0.1.2
+    VERSION 0.2.0
     DESCRIPTION "Cross-platform applier for Sega Saturn Patcher (.ssp) patches"
     LANGUAGES C CXX)
 
@@ -40,7 +40,10 @@ add_library(saturn_core STATIC
     src/md5.cpp
     src/ecc_edc.cpp
     src/bsdiff40.cpp
+    src/bsdiff_encode.cpp
+    src/iso9660.cpp
     src/saturn_patcher.cpp
+    src/ssp_builder.cpp
     vendor/bsdiff/bspatch.c)
 target_include_directories(saturn_core PUBLIC src)
 target_link_libraries(saturn_core PUBLIC
@@ -52,6 +55,15 @@ target_compile_options(saturn_core PRIVATE
 
 add_executable(saturn-patcher src/cli.cpp)
 target_link_libraries(saturn-patcher PRIVATE saturn_core)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(ssp_builder_test tests/ssp_builder_test.cpp)
+    target_link_libraries(ssp_builder_test PRIVATE saturn_core)
+    target_compile_options(ssp_builder_test PRIVATE
+        $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall -Wextra>)
+    add_test(NAME ssp_builder COMMAND ssp_builder_test)
+endif()
 
 include(FetchContent)
 FetchContent_Declare(imgui
