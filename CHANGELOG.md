@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1] - 2026-12-09
+- Linux archives now bundle `libzip.so.4` in `libs/` and set an
+  `$ORIGIN/libs` rpath, so the binaries start on distributions that do not
+  ship a libzip4 package (Ubuntu 22.04, Fedora, ...)
+- CI verifies the packaged Linux archive by running `saturn-patcher --version`
+  from the extracted tarball
+
 ## [0.2.0] - 2026-12-09
 - Added `saturn-patcher build <original.bin> <modified.bin> <out.ssp>`, a native
   C++17 port of OpenROM's Dart `SspBuilder`: ISO9660 root-directory walk, per-file

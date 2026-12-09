@@ -47,7 +47,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential cmake ninja-build pkg-config \
-            libzip-dev libssl-dev libbz2-dev libsdl2-dev libgtk-3-dev libgl-dev
+            libzip-dev libssl-dev libbz2-dev libsdl2-dev libgtk-3-dev libgl-dev \
+            patchelf
           # Newer libzip packages ship a libzip-targets.cmake that declares
           # libzip::zipcmp/zipmerge/ziptool imported targets pointing at
           # /usr/bin/<tool>, which no Ubuntu package provides; find_package
@@ -90,9 +91,25 @@ jobs:
       - name: Package (Linux)
         if: runner.os == 'Linux'
         run: |
-          mkdir -p dist
+          mkdir -p dist/libs
           cp build/saturn-patcher build/saturn-patcher-gui README.md LICENSE dist/
+          # libzip4 is not present on every distro (Debian 12 ships libzip4,
+          # Ubuntu 22.04 does not), so ship it next to the binaries and point
+          # the loader at it instead of requiring a system package.
+          cp /usr/lib/*/libzip.so.4 dist/libs/
+          for exe in dist/saturn-patcher dist/saturn-patcher-gui; do
+            patchelf --set-rpath '$ORIGIN/libs' "$exe"
+          done
           tar czf saturn-patcher-${{ matrix.name }}.tar.gz -C dist .
+
+      - name: Verify package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          work="$(mktemp -d)"
+          tar xzf saturn-patcher-${{ matrix.name }}.tar.gz -C "$work"
+          # Fails if the $ORIGIN/libs rpath or the bundled libzip is wrong.
+          "$work/saturn-patcher" --version
+          rm -rf "$work"
 
       - name: Package (Windows)
         if: matrix.os == 'windows-latest'
