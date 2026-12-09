@@ -107,8 +107,10 @@ jobs:
         run: |
           work="$(mktemp -d)"
           tar xzf saturn-patcher-${{ matrix.name }}.tar.gz -C "$work"
-          # Fails if the $ORIGIN/libs rpath or the bundled libzip is wrong.
-          "$work/saturn-patcher" --version
+          # Fails if the bundled libzip or the $ORIGIN/libs rpath is missing.
+          test -f "$work/libs/libzip.so.4"
+          readelf -d "$work/saturn-patcher" | grep -q 'ORIGIN/libs'
+          "$work/saturn-patcher" 2>&1 | grep -q "saturn-patcher <patch.ssp>"
           rm -rf "$work"
 
       - name: Package (Windows)
