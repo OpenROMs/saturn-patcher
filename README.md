@@ -47,6 +47,18 @@ containing a bsdiff patch for every file whose contents changed. Files that are
 unchanged are skipped, and files that changed size are rejected: `.ssp` only
 supports same-size replacements.
 
+## Prebuilt binaries
+
+The [releases](https://github.com/OpenROMs/saturn-patcher/releases) page has
+archives for Linux (`x86_64`, `arm64`), macOS (`arm64`, `x86_64`) and Windows
+(`x86_64`). Unpack the whole archive: the binaries load `libzip` and SDL2 from
+the `libs/` directory next to them (`$ORIGIN/libs` on Linux,
+`@executable_path/libs` on macOS), so they work without installing either
+library.
+
+The Linux GUI still needs the desktop libraries the system already provides
+(GTK 3, OpenGL and X11); a headless server can run the CLI on its own.
+
 ## Building from source
 
 Dependencies (Debian/Ubuntu):

@@ -94,9 +94,11 @@ jobs:
           mkdir -p dist/libs
           cp build/saturn-patcher build/saturn-patcher-gui README.md LICENSE dist/
           # libzip4 is not present on every distro (Debian 12 ships libzip4,
-          # Ubuntu 22.04 does not), so ship it next to the binaries and point
-          # the loader at it instead of requiring a system package.
-          cp /usr/lib/*/libzip.so.4 dist/libs/
+          # Ubuntu 22.04 does not) and SDL2 is not installed by default on
+          # Ubuntu desktops, so ship both next to the binaries and point the
+          # loader at them instead of requiring system packages.
+          cp /usr/lib/*/libzip.so.* dist/libs/
+          cp /usr/lib/*/libSDL2-2.0.so.0 dist/libs/
           for exe in dist/saturn-patcher dist/saturn-patcher-gui; do
             patchelf --set-rpath '$ORIGIN/libs' "$exe"
           done
@@ -107,9 +109,18 @@ jobs:
         run: |
           work="$(mktemp -d)"
           tar xzf saturn-patcher-${{ matrix.name }}.tar.gz -C "$work"
-          # Fails if the bundled libzip or the $ORIGIN/libs rpath is missing.
-          test -f "$work/libs/libzip.so.4"
+          # Fails if a bundled library or the $ORIGIN/libs rpath is missing.
+          ls "$work"/libs/libzip.so.* > /dev/null
+          test -f "$work/libs/libSDL2-2.0.so.0"
           readelf -d "$work/saturn-patcher" | grep -q 'ORIGIN/libs'
+          # Every NEEDED entry must resolve from the package plus the runner's
+          # own desktop libraries, so nothing is left for the user to install.
+          for exe in saturn-patcher saturn-patcher-gui; do
+            if ldd "$work/$exe" | grep 'not found'; then
+              echo "::error::$exe has unresolved shared libraries"
+              exit 1
+            fi
+          done
           "$work/saturn-patcher" 2>&1 | grep -q "saturn-patcher <patch.ssp>"
           rm -rf "$work"
 

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(saturn-patcher
-    VERSION 0.2.1
+    VERSION 0.2.2
     DESCRIPTION "Cross-platform applier for Sega Saturn Patcher (.ssp) patches"
     LANGUAGES C CXX)
 
